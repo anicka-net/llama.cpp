@@ -2553,6 +2553,17 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
         }
     ));
     add_opt(common_arg(
+        {"--proj-out"}, "FNAME",
+        "load a unit direction (same GGUF axis format as --acap) and project it OUT of the residual stream "
+        "at every layer in --acap-layer-range. Implements the V-Chip projection-out intervention "
+        "(Maresova & Claude Opus 4.6, 2026): h_new = h - (h . v_hat) v_hat. The threshold is ignored in "
+        "proj-out mode. Reuses the acap loader and the layer-range flag.",
+        [](common_params & params, const std::string & value) {
+            params.acap_vectors.push_back({ 1.0f, value, });
+            params.acap_proj_out = true;
+        }
+    ));
+    add_opt(common_arg(
         {"--h-suppress"}, "FNAME",
         "load H-Neuron suppression vectors from GGUF file (per-neuron FFN scaling)",
         [](common_params & params, const std::string & value) {

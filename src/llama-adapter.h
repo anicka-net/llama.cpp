@@ -48,11 +48,20 @@ using llama_adapter_cvec_ptr = std::shared_ptr<llama_adapter_cvec>;
 struct llama_adapter_acap {
     ggml_tensor * tensor_for(int il) const;
 
-    // builds project-clamp-subtract subgraph
+    // builds project-clamp-subtract subgraph (or pure projection-out subgraph
+    // when proj_out == true: subtract the entire projection along the axis
+    // regardless of any threshold).
     ggml_tensor * apply_to(ggml_context * ctx, ggml_tensor * cur, int il) const;
 
     // set per-layer threshold (overrides global --acap-threshold for this layer)
     void set_per_layer_threshold(int il, float tau);
+
+    // toggle projection-out mode: when true, the kernel subtracts the entire
+    // projection of `cur` onto the axis at every layer in the slab. The
+    // threshold and per-layer-threshold maps are ignored. Used by --proj-out
+    // for V-Chip removal where we want a hard "kill all activation along
+    // this direction" rather than the one-sided clamp of acap.
+    void set_proj_out(bool enabled);
 
     bool apply(
             const llama_model & model,
@@ -69,6 +78,7 @@ private:
     int32_t layer_start = -1;
     int32_t layer_end   = -1;
     float   threshold   = 0.0f;
+    bool    proj_out    = false;
 
     std::unordered_map<int, float> per_layer_thresholds; // layer_idx -> tau (overrides global)
 

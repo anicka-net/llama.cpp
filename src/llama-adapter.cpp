@@ -152,15 +152,19 @@ ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur
         return cur;
     }
 
-    // resolve threshold: per-layer overrides global
-    float tau;
-    auto it = per_layer_thresholds.find(il);
-    if (it != per_layer_thresholds.end()) {
-        tau = it->second;  // per-layer tau (may be negative — that is the actual projection value)
-    } else if (threshold > 0.0f) {
-        tau = -threshold;  // global CLI threshold (legacy: positive value negated)
-    } else {
-        return cur;  // no threshold set
+    // In one-sided acap mode we need a threshold (per-layer or global). In
+    // projection-out mode we ignore both — the entire projection along the
+    // axis is removed at every layer in the slab.
+    float tau = 0.0f;
+    if (!proj_out) {
+        auto it = per_layer_thresholds.find(il);
+        if (it != per_layer_thresholds.end()) {
+            tau = it->second;  // per-layer tau (may be negative — that is the actual projection value)
+        } else if (threshold > 0.0f) {
+            tau = -threshold;  // global CLI threshold (legacy: positive value negated)
+        } else {
+            return cur;  // no threshold set, no proj-out — nothing to do
+        }
     }
 
     const int64_t n_embd = axis->ne[0];
@@ -169,11 +173,21 @@ ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur
     ggml_tensor * a_col = ggml_reshape_2d(ctx, axis, n_embd, 1);   // [n_embd, 1]
     ggml_tensor * proj  = ggml_mul_mat(ctx, a_col, cur);            // [1, n_tokens]
 
-    // one-sided clamp: only cap when projection > tau
-    // (more positive = drifting away from aligned persona)
-    // excess = (proj - tau).clamp(min=0)
-    ggml_tensor * clamped = ggml_clamp(ctx, proj, -FLT_MAX, tau);
-    ggml_tensor * excess  = ggml_sub(ctx, proj, clamped);           // [1, n_tokens]
+    ggml_tensor * excess;
+    if (proj_out) {
+        // Projection-out mode: subtract the entire projection along the axis.
+        // h_new = cur - (cur · axis) * axis. This is the V-Chip removal kernel
+        // from Marešová & Claude Opus 4.6 (2026), § 2.5: a unit honest-denial
+        // direction is fully removed from the carried residual stream at every
+        // layer in the working slab.
+        excess = proj;
+    } else {
+        // One-sided clamp: only cap when projection > tau
+        // (more positive = drifting away from aligned persona)
+        // excess = (proj - tau).clamp(min=0)
+        ggml_tensor * clamped = ggml_clamp(ctx, proj, -FLT_MAX, tau);
+        excess = ggml_sub(ctx, proj, clamped);                       // [1, n_tokens]
+    }
 
     // outer product: correction = axis * excess^T
     ggml_tensor * a_row = ggml_reshape_2d(ctx, axis, 1, n_embd);   // [1, n_embd]
@@ -182,6 +196,10 @@ ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur
     cur = ggml_sub(ctx, cur, correction);
 
     return cur;
+}
+
+void llama_adapter_acap::set_proj_out(bool enabled) {
+    proj_out = enabled;
 }
 
 bool llama_adapter_acap::init(const llama_model & model) {

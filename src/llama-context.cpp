@@ -1186,6 +1186,10 @@ void llama_context::set_adapter_acap_layer_threshold(int32_t il, float tau) {
     acap.set_per_layer_threshold(il, tau);
 }
 
+void llama_context::set_adapter_acap_proj_out(bool enabled) {
+    acap.set_proj_out(enabled);
+}
+
 bool llama_context::set_adapter_h_suppress(
         const float * data, size_t len, int32_t d_m, int32_t il) {
     return h_suppress.apply(model, data, len, d_m, il);
@@ -3225,6 +3229,12 @@ void llama_set_adapter_acap_layer_threshold(
               int32_t   il,
                 float   tau) {
     ctx->set_adapter_acap_layer_threshold(il, tau);
+}
+
+void llama_set_adapter_acap_proj_out(
+        llama_context * ctx,
+                 bool   enabled) {
+    ctx->set_adapter_acap_proj_out(enabled);
 }
 
 int32_t llama_set_adapter_h_suppress(

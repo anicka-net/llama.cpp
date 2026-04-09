@@ -126,6 +126,8 @@ struct llama_context {
 
     void set_adapter_acap_layer_threshold(int32_t il, float tau);
 
+    void set_adapter_acap_proj_out(bool enabled);
+
     bool set_adapter_h_suppress(
             const float * data,
                  size_t   len,

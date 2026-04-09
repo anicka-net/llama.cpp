@@ -451,6 +451,7 @@ struct common_params {
     int32_t acap_layer_start = -1; // layer range for activation capping
     int32_t acap_layer_end   = -1; // layer range for activation capping
     float   acap_threshold   = 0.0f; // capping threshold
+    bool    acap_proj_out    = false; // projection-out mode: subtract entire projection along axis (V-Chip removal, ungag.dev)
 
     std::string h_suppress_file;  // H-Neuron suppression GGUF file
 

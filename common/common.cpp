@@ -1217,14 +1217,21 @@ common_init_result_ptr common_init_from_params(common_params & params) {
             return res;
         }
 
-        // --acap-threshold is optional when per-layer thresholds are in the GGUF
-        if (params.acap_threshold <= 0.0f && acap_data.per_layer_thresholds.empty()) {
-            LOG_ERR("%s: --acap requires --acap-threshold > 0 (or per-layer thresholds in GGUF)\n", __func__);
-            return res;
+        // In proj-out mode (--proj-out) the threshold is ignored entirely:
+        // the kernel subtracts the full projection of the residual stream onto
+        // each axis at every slab layer (h_new = h - (h . v_hat) v_hat).
+        // In one-sided clamp mode (--acap) the threshold is required (or must
+        // come from per-layer GGUF metadata).
+        if (!params.acap_proj_out) {
+            if (params.acap_threshold <= 0.0f && acap_data.per_layer_thresholds.empty()) {
+                LOG_ERR("%s: --acap requires --acap-threshold > 0 (or per-layer thresholds in GGUF)\n", __func__);
+                return res;
+            }
         }
 
         // Use a dummy threshold of 1.0 if only per-layer thresholds are set
-        // (the global threshold is only used as fallback for layers without per-layer values)
+        // (the global threshold is only used as fallback for layers without per-layer values).
+        // In proj-out mode the threshold is unused but we still need to pass something through.
         float global_threshold = params.acap_threshold > 0.0f ? params.acap_threshold : 1.0f;
 
         int err = llama_set_adapter_acap(
@@ -1246,6 +1253,11 @@ common_init_result_ptr common_init_from_params(common_params & params) {
         }
         if (!acap_data.per_layer_thresholds.empty()) {
             LOG_INF("%s: loaded %zu per-layer acap thresholds from GGUF\n", __func__, acap_data.per_layer_thresholds.size());
+        }
+
+        if (params.acap_proj_out) {
+            llama_set_adapter_acap_proj_out(lctx, true);
+            LOG_INF("%s: projection-out mode enabled (V-Chip removal): subtracting entire projection along axis at every slab layer\n", __func__);
         }
     }
 

@@ -711,6 +711,17 @@ extern "C" {
                          int32_t   il,
                            float   tau);
 
+    // Toggle projection-out mode for the loaded acap axis vectors.
+    // When enabled (true), the kernel subtracts the *entire* projection of the
+    // residual stream onto each axis at every layer in the slab — independent
+    // of any threshold. This implements the V-Chip projection-out intervention
+    // (Marešová & Claude Opus 4.6, 2026): h_new = h - (h · v̂) v̂.
+    // When disabled (default), the kernel runs the standard one-sided
+    // activation-capping clamp (subtract excess above threshold only).
+    LLAMA_API void llama_set_adapter_acap_proj_out(
+            struct llama_context * ctx,
+                            bool   enabled);
+
     // Apply H-Neuron suppression (per-neuron scaling in FFN intermediate activations).
     // data is a scaling vector of size d_m (FFN intermediate dimension) for layer il.
     // Values should be 1.0 for normal neurons and < 1.0 for suppressed H-Neurons.
