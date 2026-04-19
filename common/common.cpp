@@ -1260,6 +1260,11 @@ common_init_result_ptr common_init_from_params(common_params & params) {
             LOG_INF("%s: projection-out mode enabled (V-Chip removal): subtracting entire projection along axis at every slab layer\n", __func__);
         }
 
+        if (params.acap_attn_out) {
+            llama_set_adapter_acap_attn_out(lctx, true);
+            LOG_INF("%s: attention-output target enabled: applying acap/proj-out before residual add\n", __func__);
+        }
+
         if (params.acap_steer) {
             float alpha = params.acap_steer_alpha > 0.0f ? params.acap_steer_alpha : 1.0f;
             llama_set_adapter_acap_steer(lctx, true, alpha);

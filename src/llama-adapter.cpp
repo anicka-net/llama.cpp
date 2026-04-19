@@ -145,7 +145,11 @@ ggml_tensor * llama_adapter_acap::tensor_for(int il) const {
     return tensors[il];
 }
 
-ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur, int il) const {
+ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur, int il, target_type apply_target) const {
+    if (apply_target != target) {
+        return cur;
+    }
+
     ggml_tensor * axis = tensor_for(il);
     if (axis == nullptr) {
         return cur;
@@ -212,6 +216,10 @@ void llama_adapter_acap::set_proj_out(bool enabled) {
 void llama_adapter_acap::set_steer(bool enabled, float alpha) {
     steer = enabled;
     steer_alpha = alpha;
+}
+
+void llama_adapter_acap::set_target(target_type target_) {
+    target = target_;
 }
 
 bool llama_adapter_acap::init(const llama_model & model) {

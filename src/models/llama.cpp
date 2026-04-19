@@ -95,6 +95,9 @@ llm_build_llama<embed>::llm_build_llama(const llama_model & model, const llm_gra
                 cur = ggml_mul(ctx0, cur, model.layers[il].wo_s);
             }
             cb(cur, "attn_out", il);
+
+            cur = build_acap(cur, il, llama_adapter_acap::target_type::attn_out);
+            cb(cur, "attn_out_acap", il);
         }
         if (il == n_layer - 1 && inp_out_ids) {
             cur   = ggml_get_rows(ctx0,   cur, inp_out_ids);

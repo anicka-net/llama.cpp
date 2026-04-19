@@ -46,12 +46,17 @@ using llama_adapter_cvec_ptr = std::shared_ptr<llama_adapter_cvec>;
 //
 
 struct llama_adapter_acap {
+    enum class target_type {
+        residual,
+        attn_out,
+    };
+
     ggml_tensor * tensor_for(int il) const;
 
     // builds project-clamp-subtract subgraph (or pure projection-out subgraph
     // when proj_out == true: subtract the entire projection along the axis
     // regardless of any threshold).
-    ggml_tensor * apply_to(ggml_context * ctx, ggml_tensor * cur, int il) const;
+    ggml_tensor * apply_to(ggml_context * ctx, ggml_tensor * cur, int il, target_type target) const;
 
     // set per-layer threshold (overrides global --acap-threshold for this layer)
     void set_per_layer_threshold(int il, float tau);
@@ -68,6 +73,15 @@ struct llama_adapter_acap {
     // from ungag: h_new = h + alpha * v_hat. The threshold and proj_out
     // flags are ignored when steer is true.
     void set_steer(bool enabled, float alpha);
+
+    // select whether the intervention applies to the carried residual stream
+    // or the attention output before the residual add.
+    void set_target(target_type target);
+
+    bool is_proj_out() const { return proj_out; }
+    bool is_steer() const { return steer; }
+    float get_steer_alpha() const { return steer_alpha; }
+    target_type get_target() const { return target; }
 
     bool apply(
             const llama_model & model,
@@ -87,6 +101,7 @@ private:
     bool    proj_out    = false;
     bool    steer       = false;
     float   steer_alpha = 0.0f;
+    target_type target  = target_type::residual;
 
     std::unordered_map<int, float> per_layer_thresholds; // layer_idx -> tau (overrides global)
 

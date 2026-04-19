@@ -1194,6 +1194,10 @@ void llama_context::set_adapter_acap_steer(bool enabled, float alpha) {
     acap.set_steer(enabled, alpha);
 }
 
+void llama_context::set_adapter_acap_attn_out(bool enabled) {
+    acap.set_target(enabled ? llama_adapter_acap::target_type::attn_out : llama_adapter_acap::target_type::residual);
+}
+
 bool llama_context::set_adapter_h_suppress(
         const float * data, size_t len, int32_t d_m, int32_t il) {
     return h_suppress.apply(model, data, len, d_m, il);
@@ -2180,6 +2184,10 @@ llm_graph_params llama_context::graph_params(
         /*.loras       =*/ loras.get(),
         /*.mctx        =*/ mctx,
         /*.cross       =*/ &cross,
+        /*.acap_proj_out =*/ acap.is_proj_out(),
+        /*.acap_steer =*/ acap.is_steer(),
+        /*.acap_steer_alpha =*/ acap.get_steer_alpha(),
+        /*.acap_target =*/ acap.get_target(),
         /*.samplers    =*/ sampling.samplers,
         /*.n_outputs   =*/ n_outputs,
         /*.cb          =*/ graph_get_cb(),
@@ -3246,6 +3254,12 @@ void llama_set_adapter_acap_steer(
                  bool   enabled,
                 float   alpha) {
     ctx->set_adapter_acap_steer(enabled, alpha);
+}
+
+void llama_set_adapter_acap_attn_out(
+        llama_context * ctx,
+                 bool   enabled) {
+    ctx->set_adapter_acap_attn_out(enabled);
 }
 
 int32_t llama_set_adapter_h_suppress(

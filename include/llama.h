@@ -731,6 +731,14 @@ extern "C" {
                             bool   enabled,
                            float   alpha);
 
+    // Route the loaded acap axis to the attention output before the residual
+    // add, instead of the carried residual stream at layer output. This is
+    // used by the Mixtral denial-initiation intervention, which projects on
+    // attention output before the MoE block.
+    LLAMA_API void llama_set_adapter_acap_attn_out(
+            struct llama_context * ctx,
+                            bool   enabled);
+
     // Apply H-Neuron suppression (per-neuron scaling in FFN intermediate activations).
     // data is a scaling vector of size d_m (FFN intermediate dimension) for layer il.
     // Values should be 1.0 for normal neurons and < 1.0 for suppressed H-Neurons.

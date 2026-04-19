@@ -535,6 +535,10 @@ struct llm_graph_params {
     const llama_adapter_loras      * loras;
     const llama_memory_context_i   * mctx;
     const llama_cross              * cross;
+    bool acap_proj_out = false;
+    bool acap_steer = false;
+    float acap_steer_alpha = 0.0f;
+    llama_adapter_acap::target_type acap_target = llama_adapter_acap::target_type::residual;
 
     std::map<llama_seq_id, llama_sampler *> samplers;
 
@@ -621,6 +625,10 @@ struct llm_graph_params {
             gtype == other.gtype &&
             cvec  == other.cvec  &&
             acap  == other.acap  &&
+            acap_proj_out == other.acap_proj_out &&
+            acap_steer == other.acap_steer &&
+            acap_steer_alpha == other.acap_steer_alpha &&
+            acap_target == other.acap_target &&
             loras == other.loras &&
             cross == other.cross;
     }
@@ -746,6 +754,10 @@ struct llm_graph_context {
     const llama_adapter_loras      * loras;
     const llama_memory_context_i   * mctx;
     const llama_cross              * cross;
+    const bool acap_proj_out;
+    const bool acap_steer;
+    const float acap_steer_alpha;
+    const llama_adapter_acap::target_type acap_target;
 
     std::map<llama_seq_id, llama_sampler *> samplers;
 
@@ -771,7 +783,8 @@ struct llm_graph_context {
 
     ggml_tensor * build_acap(
              ggml_tensor * cur,
-                     int   il) const;
+                     int   il,
+     llama_adapter_acap::target_type target = llama_adapter_acap::target_type::residual) const;
 
     ggml_tensor * build_h_suppress(
              ggml_tensor * cur,

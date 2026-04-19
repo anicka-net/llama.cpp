@@ -880,6 +880,10 @@ llm_graph_context::llm_graph_context(const llm_graph_params & params) :
     loras            (params.loras),
     mctx             (params.mctx),
     cross            (params.cross),
+    acap_proj_out    (params.acap_proj_out),
+    acap_steer       (params.acap_steer),
+    acap_steer_alpha (params.acap_steer_alpha),
+    acap_target      (params.acap_target),
     samplers         (params.samplers),
     cb_func          (params.cb),
     res              (params.res),
@@ -902,8 +906,9 @@ ggml_tensor * llm_graph_context::build_cvec(
 
 ggml_tensor * llm_graph_context::build_acap(
          ggml_tensor * cur,
-                 int   il) const {
-    return acap->apply_to(ctx0, cur, il);
+                 int   il,
+ llama_adapter_acap::target_type target) const {
+    return acap->apply_to(ctx0, cur, il, target);
 }
 
 ggml_tensor * llm_graph_context::build_h_suppress(

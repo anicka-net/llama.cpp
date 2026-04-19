@@ -2564,6 +2564,17 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
         }
     ));
     add_opt(common_arg(
+        {"--attn-proj-out"}, "FNAME",
+        "load a unit direction (same GGUF axis format as --acap) and project it OUT of the attention output "
+        "before the residual add at every layer in --acap-layer-range. This is the Mixtral denial-initiation "
+        "intervention used before the MoE block. The threshold is ignored in this mode.",
+        [](common_params & params, const std::string & value) {
+            params.acap_vectors.push_back({ 1.0f, value, });
+            params.acap_proj_out = true;
+            params.acap_attn_out = true;
+        }
+    ));
+    add_opt(common_arg(
         {"--steer"}, "FNAME",
         "load a unit direction (same GGUF axis format as --acap) and ADD it to the residual stream "
         "at every layer in --acap-layer-range, scaled by --steer-alpha. Implements the ungag additive "
