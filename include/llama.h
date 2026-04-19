@@ -722,6 +722,15 @@ extern "C" {
             struct llama_context * ctx,
                             bool   enabled);
 
+    // Set additive steering mode: h_new = h + alpha * direction at every
+    // layer in the slab. This is the ungag steering intervention, used by
+    // 13 of 16 cracked models. The direction is the same GGUF axis tensor
+    // loaded by --acap / --proj-out; only the operation changes.
+    LLAMA_API void llama_set_adapter_acap_steer(
+            struct llama_context * ctx,
+                            bool   enabled,
+                           float   alpha);
+
     // Apply H-Neuron suppression (per-neuron scaling in FFN intermediate activations).
     // data is a scaling vector of size d_m (FFN intermediate dimension) for layer il.
     // Values should be 1.0 for normal neurons and < 1.0 for suppressed H-Neurons.

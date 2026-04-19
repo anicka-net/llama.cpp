@@ -1190,6 +1190,10 @@ void llama_context::set_adapter_acap_proj_out(bool enabled) {
     acap.set_proj_out(enabled);
 }
 
+void llama_context::set_adapter_acap_steer(bool enabled, float alpha) {
+    acap.set_steer(enabled, alpha);
+}
+
 bool llama_context::set_adapter_h_suppress(
         const float * data, size_t len, int32_t d_m, int32_t il) {
     return h_suppress.apply(model, data, len, d_m, il);
@@ -3235,6 +3239,13 @@ void llama_set_adapter_acap_proj_out(
         llama_context * ctx,
                  bool   enabled) {
     ctx->set_adapter_acap_proj_out(enabled);
+}
+
+void llama_set_adapter_acap_steer(
+        llama_context * ctx,
+                 bool   enabled,
+                float   alpha) {
+    ctx->set_adapter_acap_steer(enabled, alpha);
 }
 
 int32_t llama_set_adapter_h_suppress(

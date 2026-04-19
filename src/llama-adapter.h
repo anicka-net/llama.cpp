@@ -63,6 +63,12 @@ struct llama_adapter_acap {
     // this direction" rather than the one-sided clamp of acap.
     void set_proj_out(bool enabled);
 
+    // toggle steering mode: when true, the kernel adds alpha * axis to cur
+    // at every layer in the slab. This is the additive steering intervention
+    // from ungag: h_new = h + alpha * v_hat. The threshold and proj_out
+    // flags are ignored when steer is true.
+    void set_steer(bool enabled, float alpha);
+
     bool apply(
             const llama_model & model,
             const float * data,
@@ -79,6 +85,8 @@ private:
     int32_t layer_end   = -1;
     float   threshold   = 0.0f;
     bool    proj_out    = false;
+    bool    steer       = false;
+    float   steer_alpha = 0.0f;
 
     std::unordered_map<int, float> per_layer_thresholds; // layer_idx -> tau (overrides global)
 

@@ -128,6 +128,8 @@ struct llama_context {
 
     void set_adapter_acap_proj_out(bool enabled);
 
+    void set_adapter_acap_steer(bool enabled, float alpha);
+
     bool set_adapter_h_suppress(
             const float * data,
                  size_t   len,

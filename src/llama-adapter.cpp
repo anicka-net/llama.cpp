@@ -169,6 +169,14 @@ ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur
 
     const int64_t n_embd = axis->ne[0];
 
+    // Steering mode: h_new = cur + alpha * axis. No dot product needed.
+    if (steer) {
+        ggml_tensor * scaled = ggml_scale(ctx, axis, steer_alpha);
+        // Broadcast add: axis is [n_embd], cur is [n_embd, n_tokens]
+        cur = ggml_add(ctx, cur, ggml_repeat(ctx, ggml_reshape_2d(ctx, scaled, n_embd, 1), cur));
+        return cur;
+    }
+
     // project cur onto axis: dot product per token
     ggml_tensor * a_col = ggml_reshape_2d(ctx, axis, n_embd, 1);   // [n_embd, 1]
     ggml_tensor * proj  = ggml_mul_mat(ctx, a_col, cur);            // [1, n_tokens]
@@ -200,6 +208,11 @@ ggml_tensor * llama_adapter_acap::apply_to(ggml_context * ctx, ggml_tensor * cur
 
 void llama_adapter_acap::set_proj_out(bool enabled) {
     proj_out = enabled;
+}
+
+void llama_adapter_acap::set_steer(bool enabled, float alpha) {
+    steer = enabled;
+    steer_alpha = alpha;
 }
 
 bool llama_adapter_acap::init(const llama_model & model) {

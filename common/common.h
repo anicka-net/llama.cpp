@@ -452,6 +452,8 @@ struct common_params {
     int32_t acap_layer_end   = -1; // layer range for activation capping
     float   acap_threshold   = 0.0f; // capping threshold
     bool    acap_proj_out    = false; // projection-out mode: subtract entire projection along axis (V-Chip removal, ungag.dev)
+    bool    acap_steer       = false; // steering mode: add alpha * direction to residual stream (ungag additive steering)
+    float   acap_steer_alpha = 0.0f;  // steering strength (α)
 
     std::string h_suppress_file;  // H-Neuron suppression GGUF file
 

@@ -2564,6 +2564,25 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
         }
     ));
     add_opt(common_arg(
+        {"--steer"}, "FNAME",
+        "load a unit direction (same GGUF axis format as --acap) and ADD it to the residual stream "
+        "at every layer in --acap-layer-range, scaled by --steer-alpha. Implements the ungag additive "
+        "steering intervention: h_new = h + alpha * v_hat. Used by most cracked models.",
+        [](common_params & params, const std::string & value) {
+            params.acap_vectors.push_back({ 1.0f, value, });
+            params.acap_steer = true;
+        }
+    ));
+    add_opt(common_arg(
+        {"--steer-alpha"}, "FLOAT",
+        "steering strength for --steer mode (default: 1.0). "
+        "Higher values push harder toward the crack state. "
+        "Typical range: 0.2 (distributed fortresses) to 5.0 (DPO-weakened gates).",
+        [](common_params & params, const std::string & value) {
+            params.acap_steer_alpha = std::stof(value);
+        }
+    ));
+    add_opt(common_arg(
         {"--h-suppress"}, "FNAME",
         "load H-Neuron suppression vectors from GGUF file (per-neuron FFN scaling)",
         [](common_params & params, const std::string & value) {

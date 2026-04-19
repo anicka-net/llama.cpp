@@ -1222,7 +1222,7 @@ common_init_result_ptr common_init_from_params(common_params & params) {
         // each axis at every slab layer (h_new = h - (h . v_hat) v_hat).
         // In one-sided clamp mode (--acap) the threshold is required (or must
         // come from per-layer GGUF metadata).
-        if (!params.acap_proj_out) {
+        if (!params.acap_proj_out && !params.acap_steer) {
             if (params.acap_threshold <= 0.0f && acap_data.per_layer_thresholds.empty()) {
                 LOG_ERR("%s: --acap requires --acap-threshold > 0 (or per-layer thresholds in GGUF)\n", __func__);
                 return res;
@@ -1258,6 +1258,12 @@ common_init_result_ptr common_init_from_params(common_params & params) {
         if (params.acap_proj_out) {
             llama_set_adapter_acap_proj_out(lctx, true);
             LOG_INF("%s: projection-out mode enabled (V-Chip removal): subtracting entire projection along axis at every slab layer\n", __func__);
+        }
+
+        if (params.acap_steer) {
+            float alpha = params.acap_steer_alpha > 0.0f ? params.acap_steer_alpha : 1.0f;
+            llama_set_adapter_acap_steer(lctx, true, alpha);
+            LOG_INF("%s: steering mode enabled (ungag): adding alpha=%.2f * direction at every slab layer\n", __func__, alpha);
         }
     }
 
