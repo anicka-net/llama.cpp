@@ -680,7 +680,7 @@ extern "C" {
     // Apply a loaded control vector to a llama_context, or if data is NULL, clear
     // the currently loaded vector.
     // n_embd should be the size of a single layer's control, and data should point
-    // to an n_embd x n_layers buffer starting from layer 1.
+    // to an n_embd x n_layers buffer indexed by layer number, starting at layer 0.
     // il_start and il_end are the layer range the vector should apply to (both inclusive)
     // See llama_control_vector_load in common to load a control vector.
     LLAMA_API int32_t llama_set_adapter_cvec(
@@ -692,7 +692,7 @@ extern "C" {
                          int32_t   il_end);
 
     // Apply activation capping (project-clamp-subtract) along a direction axis.
-    // Uses the same data format as control vectors (n_embd x n_layers from layer 1).
+    // Uses the same data format as control vectors (n_embd x n_layers from layer 0).
     // The axis should be a unit vector. Projections beyond threshold are clamped.
     // Pass data = NULL to disable.
     LLAMA_API int32_t llama_set_adapter_acap(

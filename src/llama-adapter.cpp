@@ -64,9 +64,8 @@ bool llama_adapter_cvec::init(const llama_model & model) {
     };
 
     // make tensors
-    tensors.reserve(hparams.n_layer);
-    tensors.push_back(nullptr); // there's never a tensor for layer 0
-    for (size_t il = 1; il < hparams.n_layer; il++) {
+    tensors.resize(hparams.n_layer, nullptr);
+    for (size_t il = 0; il < hparams.n_layer; il++) {
         ggml_backend_buffer_type_t buft = model.select_buft(il);
         ggml_context * ctx = ctx_for_buft(buft);
         if (!ctx) {
@@ -74,7 +73,7 @@ bool llama_adapter_cvec::init(const llama_model & model) {
             return false;
         }
         ggml_tensor * tensor = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, hparams.n_embd);
-        tensors.push_back(tensor);
+        tensors[il] = tensor;
     }
 
     // allocate tensors / buffers and zero
@@ -124,10 +123,10 @@ bool llama_adapter_cvec::apply(
     layer_start = il_start;
     layer_end   = il_end;
 
-    for (size_t il = 1; il < hparams.n_layer; il++) {
+    for (size_t il = 0; il < hparams.n_layer; il++) {
         assert(tensors[il] != nullptr);
 
-        const size_t off = n_embd * (il - 1); // buffer doesn't have data for layer 0, since it's never present
+        const size_t off = n_embd * il;
         if (off + n_embd <= len) {
             ggml_backend_tensor_set(tensors[il], data + off, 0, n_embd * ggml_element_size(tensors[il]));
         }
@@ -248,9 +247,8 @@ bool llama_adapter_acap::init(const llama_model & model) {
     };
 
     // make tensors
-    tensors.reserve(hparams.n_layer);
-    tensors.push_back(nullptr); // there's never a tensor for layer 0
-    for (size_t il = 1; il < hparams.n_layer; il++) {
+    tensors.resize(hparams.n_layer, nullptr);
+    for (size_t il = 0; il < hparams.n_layer; il++) {
         ggml_backend_buffer_type_t buft = model.select_buft(il);
         ggml_context * ctx = ctx_for_buft(buft);
         if (!ctx) {
@@ -258,7 +256,7 @@ bool llama_adapter_acap::init(const llama_model & model) {
             return false;
         }
         ggml_tensor * tensor = ggml_new_tensor_1d(ctx, GGML_TYPE_F32, hparams.n_embd);
-        tensors.push_back(tensor);
+        tensors[il] = tensor;
     }
 
     // allocate tensors / buffers and zero
@@ -311,10 +309,10 @@ bool llama_adapter_acap::apply(
     layer_end   = il_end;
     threshold   = threshold_;
 
-    for (size_t il = 1; il < hparams.n_layer; il++) {
+    for (size_t il = 0; il < hparams.n_layer; il++) {
         assert(tensors[il] != nullptr);
 
-        const size_t off = n_embd * (il - 1); // buffer doesn't have data for layer 0, since it's never present
+        const size_t off = n_embd * il;
         if (off + n_embd <= len) {
             // normalize the direction vector to unit length so that
             // dot(hidden, axis) gives the true scalar projection and

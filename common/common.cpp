@@ -1188,8 +1188,8 @@ common_init_result_ptr common_init_from_params(common_params & params) {
     }
 
     if (!params.control_vectors.empty()) {
-        if (params.control_vector_layer_start <= 0) params.control_vector_layer_start = 1;
-        if (params.control_vector_layer_end   <= 0) params.control_vector_layer_end   = llama_model_n_layer(model);
+        if (params.control_vector_layer_start < 0) params.control_vector_layer_start = 0;
+        if (params.control_vector_layer_end   <= 0) params.control_vector_layer_end   = llama_model_n_layer(model) - 1;
 
         const auto cvec = common_control_vector_load(params.control_vectors);
         if (cvec.n_embd == -1) {
@@ -1209,8 +1209,8 @@ common_init_result_ptr common_init_from_params(common_params & params) {
     }
 
     if (!params.acap_vectors.empty()) {
-        if (params.acap_layer_start <= 0) params.acap_layer_start = 1;
-        if (params.acap_layer_end   <= 0) params.acap_layer_end   = llama_model_n_layer(model);
+        if (params.acap_layer_start < 0) params.acap_layer_start = 0;
+        if (params.acap_layer_end   <= 0) params.acap_layer_end   = llama_model_n_layer(model) - 1;
 
         const auto acap_data = common_control_vector_load(params.acap_vectors);
         if (acap_data.n_embd == -1) {
@@ -1728,10 +1728,6 @@ static common_control_vector_data common_control_vector_load_one(const common_co
             LOG_ERR("%s: invalid/unparsable direction tensor layer index in %s\n", __func__, load_info.fname.c_str());
             result.n_embd = -1;
             break;
-        } else if (layer_idx == 0) {
-            LOG_ERR("%s: invalid (zero) direction tensor layer index in %s\n", __func__, load_info.fname.c_str());
-            result.n_embd = -1;
-            break;
         }
 
         struct ggml_tensor * tensor = ggml_get_tensor(ctx, name.c_str());
@@ -1754,11 +1750,10 @@ static common_control_vector_data common_control_vector_load_one(const common_co
             break;
         }
 
-        // extend if necessary - do not store data for layer 0 (it's not used)
-        result.data.resize(std::max(result.data.size(), static_cast<size_t>(result.n_embd * layer_idx)), 0.0f);
+        result.data.resize(std::max(result.data.size(), static_cast<size_t>(result.n_embd * (layer_idx + 1))), 0.0f);
 
         const float * src = (const float *) tensor->data;
-        float * dst = result.data.data() + result.n_embd * (layer_idx - 1);  // layer 1 at [0]
+        float * dst = result.data.data() + result.n_embd * layer_idx;
         for (int j = 0; j < result.n_embd; j++) {
             dst[j] += src[j] * load_info.strength;  // allows multiple directions for same layer in same file
         }

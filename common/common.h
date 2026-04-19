@@ -908,7 +908,7 @@ float common_embd_similarity_cos(const float * embd1, const float * embd2, int n
 struct common_control_vector_data {
     int n_embd;
 
-    // stores data for layers [1, n_layer] where n_layer = data.size() / n_embd
+    // stores data for layers [0, n_layer - 1] where n_layer = data.size() / n_embd
     std::vector<float> data;
 
     // per-layer thresholds from GGUF metadata (acap only): layer_idx -> tau
